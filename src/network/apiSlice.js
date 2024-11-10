@@ -16,7 +16,7 @@ const api = createApi({
     },
   }),
   endpoints: () => ({}),
-  tagTypes: [tags.SESSION_CONTROL_TAG],
+  tagTypes: [tags.SCHOOLS],
 });
 
 export default api;
