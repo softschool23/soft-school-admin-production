@@ -1,4 +1,8 @@
+import { useState } from "react";
+
 import CustomSearch from "components/CustomSearch";
+import { useGetSchoolsQuery } from "network/schools";
+
 import {
   TableWrapper,
   THead,
@@ -9,14 +13,25 @@ import {
 
 import Switch from "components/Switch";
 
-const Table = ({ data }) => {
+const Table = () => {
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
+
+  const handleSearch = (text) => {
+    if (text.length >= 3 || text === "") {
+      setSearch(text);
+    }
+  };
+
+  const schoolState = useGetSchoolsQuery({ page: 1, search });
+
   return (
     <div>
       <div className="flex justify-between sm:flex-col mb-[20px] bg-white p-3">
         <CustomSearch
           className="w-[40%] sm:w-[100%] text-[14px]  "
           placeholderText="Search by schools name"
-          handleChange={() => {}}
+          handleChange={(e) => handleSearch(e.target.value)}
         />
       </div>
       <TableWrapper>
@@ -27,15 +42,13 @@ const Table = ({ data }) => {
             <td className="w-[34%] px-2">Admission</td>
             <td className="w-[14%] px-2">Academics</td>
           </THead>
-          {true ? (
+          {!schoolState.isFetching ? (
             <tbody>
-              {data?.length !== 0 ? (
-                data?.map((school, index) => (
+              {schoolState.data?.data?.length !== 0 ? (
+                schoolState.data?.data?.map((school, index) => (
                   <TRow key={index}>
                     <td className="px-6 py-5">{index + 1}</td>
-                    <td className="flex gap-2 items-center py-2 px-2">
-                      {school?.name}
-                    </td>
+                    <td className="px-2">{school?.schoolName}</td>
                     <td className="px-2">
                       <Switch.Root
                         checked={school?.admission}
