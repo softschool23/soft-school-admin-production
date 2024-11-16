@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 
 import CustomSearch from "components/CustomSearch";
 import {
@@ -24,12 +24,14 @@ import Switch from "components/Switch";
 const Table = () => {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
-  const [togglingSchoolId, setTogglingSchoolId] = useState(null);
-  const [togglingFeature, setTogglingFeature] = useState(null);
+  const [toggling, setToggling] = useState({ schoolId: null, feature: null });
 
   const featuresState = useGetFeaturesQuery({});
 
-  const featuresData = transformFeatures(featuresState.data?.data);
+  const featuresData = useMemo(
+    () => transformFeatures(featuresState?.data?.data),
+    [featuresState.data],
+  );
 
   const handleSearch = (text) => {
     if (text.length >= 3 || text === "") {
@@ -46,25 +48,18 @@ const Table = () => {
     );
   };
 
-  const handleToggleFeature = (data, feature) => {
-    setTogglingSchoolId(data.schoolId);
-    setTogglingFeature(feature);
-    toggleSchoolFeature({ data })
+  const handleToggleFeature = (schoolId, feature, featureId) => {
+    setToggling({ schoolId, feature });
+
+    toggleSchoolFeature({ data: { schoolId, featureId } })
       .unwrap()
-      .then((_) => {
-        toast.success("Application created");
-      })
-      .catch((err) => {
-        if (err.status === 400) {
-          toast.error(err.data?.message);
-        } else {
-          toast.error("Something went wrong");
-        }
-      })
-      .finally(() => {
-        setTogglingSchoolId(null);
-        setTogglingFeature(null);
-      });
+      .then(() => toast.success(`${feature} toggled successfully`))
+      .catch((err) =>
+        toast.error(
+          err?.status === 400 ? err.data?.message : "Something went wrong",
+        ),
+      )
+      .finally(() => setToggling({ schoolId: null, feature: null }));
   };
 
   return (
@@ -94,22 +89,20 @@ const Table = () => {
                     <td className="px-2">
                       <Switch.Root
                         loading={
-                          togglingSchoolId === school._id &&
-                          togglingFeature === "admission"
+                          toggling.schoolId === school._id &&
+                          toggling.feature === schoolFeaturesEnum.ADMISSION
                         }
                         checked={getFeature(
                           school.enabledFeatures,
                           schoolFeaturesEnum.ADMISSION,
                         )}
-                        onCheckedChange={() => {
+                        onCheckedChange={() =>
                           handleToggleFeature(
-                            {
-                              schoolId: school._id,
-                              featureId: featuresData?.admission?._id,
-                            },
+                            school._id,
                             schoolFeaturesEnum.ADMISSION,
-                          );
-                        }}
+                            featuresData?.admission?._id,
+                          )
+                        }
                       >
                         <Switch.Thumb />
                       </Switch.Root>
@@ -117,22 +110,20 @@ const Table = () => {
                     <td className="px-2">
                       <Switch.Root
                         loading={
-                          togglingSchoolId === school._id &&
-                          togglingFeature === "academic"
+                          toggling.schoolId === school._id &&
+                          toggling.feature === schoolFeaturesEnum.ACADEMICS
                         }
                         checked={getFeature(
                           school.enabledFeatures,
                           schoolFeaturesEnum.ACADEMICS,
                         )}
-                        onCheckedChange={() => {
+                        onCheckedChange={() =>
                           handleToggleFeature(
-                            {
-                              schoolId: school._id,
-                              featureId: featuresData?.academic?._id,
-                            },
+                            school._id,
                             schoolFeaturesEnum.ACADEMICS,
-                          );
-                        }}
+                            featuresData?.academic?._id,
+                          )
+                        }
                       >
                         <Switch.Thumb />
                       </Switch.Root>
