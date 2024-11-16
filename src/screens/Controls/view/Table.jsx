@@ -107,7 +107,7 @@ const Table = () => {
                               schoolId: school._id,
                               featureId: featuresData?.admission?._id,
                             },
-                            "admission",
+                            schoolFeaturesEnum.ADMISSION,
                           );
                         }}
                       >
@@ -130,7 +130,7 @@ const Table = () => {
                               schoolId: school._id,
                               featureId: featuresData?.academic?._id,
                             },
-                            "academic",
+                            schoolFeaturesEnum.ACADEMICS,
                           );
                         }}
                       >
