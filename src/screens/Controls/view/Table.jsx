@@ -1,8 +1,15 @@
 import { useState } from "react";
 
 import CustomSearch from "components/CustomSearch";
-import { useGetSchoolsQuery } from "network/schools";
+import {
+  useGetSchoolsQuery,
+  useToggleSchoolFeatureMutation,
+  useGetFeaturesQuery,
+} from "network/schools";
 import Pagination from "components/pagination/Pagination";
+import { schoolFeaturesEnum } from "utils/constants";
+import { toast } from "react-toastify";
+import { transformFeatures } from "utils";
 
 import {
   TableWrapper,
@@ -17,6 +24,12 @@ import Switch from "components/Switch";
 const Table = () => {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
+  const [togglingSchoolId, setTogglingSchoolId] = useState(null);
+  const [togglingFeature, setTogglingFeature] = useState(null);
+
+  const featuresState = useGetFeaturesQuery({});
+
+  const featuresData = transformFeatures(featuresState.data?.data);
 
   const handleSearch = (text) => {
     if (text.length >= 3 || text === "") {
@@ -25,6 +38,34 @@ const Table = () => {
   };
 
   const schoolState = useGetSchoolsQuery({ page, search });
+  const [toggleSchoolFeature] = useToggleSchoolFeatureMutation();
+
+  const getFeature = (features, hasFeature) => {
+    return features.some(
+      (feature) => feature.name.toLowerCase() === hasFeature,
+    );
+  };
+
+  const handleToggleFeature = (data, feature) => {
+    setTogglingSchoolId(data.schoolId);
+    setTogglingFeature(feature);
+    toggleSchoolFeature({ data })
+      .unwrap()
+      .then((_) => {
+        toast.success("Application created");
+      })
+      .catch((err) => {
+        if (err.status === 400) {
+          toast.error(err.data?.message);
+        } else {
+          toast.error("Something went wrong");
+        }
+      })
+      .finally(() => {
+        setTogglingSchoolId(null);
+        setTogglingFeature(null);
+      });
+  };
 
   return (
     <div>
@@ -43,25 +84,55 @@ const Table = () => {
             <td className="w-[34%] px-2">Admission</td>
             <td className="w-[14%] px-2">Academics</td>
           </THead>
-          {!schoolState.isFetching ? (
+          {!schoolState.isLoading ? (
             <tbody>
               {schoolState.data?.data?.length !== 0 ? (
                 schoolState.data?.data?.map((school, index) => (
-                  <TRow className="text-[14px]" key={index}>
+                  <TRow className="text-[14px]" key={`${index}-${school._id}`}>
                     <td className="px-6 py-5">{index + 1}</td>
                     <td className="px-2">{school?.schoolName}</td>
                     <td className="px-2">
                       <Switch.Root
-                        checked={school?.admission}
-                        className="data-[state=checked]:bg-[#004586]"
+                        loading={
+                          togglingSchoolId === school._id &&
+                          togglingFeature === "admission"
+                        }
+                        checked={getFeature(
+                          school.enabledFeatures,
+                          schoolFeaturesEnum.ADMISSION,
+                        )}
+                        onCheckedChange={() => {
+                          handleToggleFeature(
+                            {
+                              schoolId: school._id,
+                              featureId: featuresData?.admission?._id,
+                            },
+                            "admission",
+                          );
+                        }}
                       >
                         <Switch.Thumb />
                       </Switch.Root>
                     </td>
                     <td className="px-2">
                       <Switch.Root
-                        checked={school?.academics}
-                        className="data-[state=checked]:bg-[#004586]"
+                        loading={
+                          togglingSchoolId === school._id &&
+                          togglingFeature === "academic"
+                        }
+                        checked={getFeature(
+                          school.enabledFeatures,
+                          schoolFeaturesEnum.ACADEMICS,
+                        )}
+                        onCheckedChange={() => {
+                          handleToggleFeature(
+                            {
+                              schoolId: school._id,
+                              featureId: featuresData?.academic?._id,
+                            },
+                            "academic",
+                          );
+                        }}
                       >
                         <Switch.Thumb />
                       </Switch.Root>
