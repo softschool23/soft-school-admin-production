@@ -44,7 +44,7 @@ export const PictureUpload = ({
   const inputRef = useRef<HTMLInputElement>(null);
   const [localPreviewUrl, setLocalPreviewUrl] = useState<string>();
   const [uploadError, setUploadError] = useState<string>();
-  const { mutate: upload, isPending } = usePictureUpload({
+  const { mutateAsync: upload, isPending } = usePictureUpload({
     productName,
     type,
   });
@@ -75,18 +75,17 @@ export const PictureUpload = ({
     setUploadError(undefined);
     setLocalPreviewUrl(URL.createObjectURL(file));
     onUploadingChange?.(true);
-    upload(file, {
-      onSuccess: (photoUrl) => {
+    upload(file)
+      .then((photoUrl: string) => {
         onChange(photoUrl);
         setLocalPreviewUrl(undefined);
         toast.success("Picture uploaded successfully.");
-      },
-      onError: (uploadFailure) => {
+      })
+      .catch((uploadFailure: unknown) => {
         setLocalPreviewUrl(undefined);
         setUploadError(getUploadErrorMessage(uploadFailure));
-      },
-      onSettled: () => onUploadingChange?.(false),
-    });
+      })
+      .finally(() => onUploadingChange?.(false));
   };
 
   const handleRemove = () => {

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Toaster } from "sonner";
-import QueryProvider from "@/src/components/providers/QueryProvider";
+import ReduxProvider from "@/src/components/providers/ReduxProvider";
 
 import "./globals.css";
 
@@ -16,10 +16,10 @@ const RootLayout = ({ children }: LayoutProps<"/">) => {
   return (
     <html lang="en" suppressHydrationWarning>
       <body>
-        <QueryProvider>
+        <ReduxProvider>
           <Toaster />
           {children}
-        </QueryProvider>
+        </ReduxProvider>
       </body>
     </html>
   );

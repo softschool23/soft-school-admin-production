@@ -1,13 +1,9 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
+// Picture upload is not yet integrated with the platform API.
+// This is a local stub that reads a file as a data URL for preview purposes.
 
-interface PictureUploadOptions {
-  productName: string;
-  type: string;
-}
-
-const readFileAsDataUrl = (file: File) =>
+const readFileAsDataUrl = (file: File): Promise<string> =>
   new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));
@@ -15,9 +11,21 @@ const readFileAsDataUrl = (file: File) =>
     reader.readAsDataURL(file);
   });
 
+interface PictureUploadOptions {
+  productName: string;
+  type: string;
+}
+
 export const usePictureUpload = (options: PictureUploadOptions) => {
   void options;
-  return useMutation<string, Error, File>({
-    mutationFn: readFileAsDataUrl,
-  });
+
+  const mutate = async (file: File): Promise<string> => readFileAsDataUrl(file);
+
+  return {
+    mutate,
+    mutateAsync: mutate,
+    isPending: false,
+    isError: false,
+    error: null,
+  };
 };
