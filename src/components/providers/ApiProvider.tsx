@@ -3,12 +3,12 @@
 import { Provider } from "react-redux";
 import { store } from "@/src/store/store";
 
-interface ReduxProviderProps {
+interface ApiProviderProps {
   children: React.ReactNode;
 }
 
-const ReduxProvider = ({ children }: ReduxProviderProps) => (
+const AppApiProvider = ({ children }: ApiProviderProps) => (
   <Provider store={store}>{children}</Provider>
 );
 
-export default ReduxProvider;
+export default AppApiProvider;

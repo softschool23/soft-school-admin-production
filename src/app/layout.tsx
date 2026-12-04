@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Toaster } from "sonner";
-import ReduxProvider from "@/src/components/providers/ReduxProvider";
+import AppApiProvider from "@/src/components/providers/ApiProvider";
 
 import "./globals.css";
 
@@ -16,10 +16,10 @@ const RootLayout = ({ children }: LayoutProps<"/">) => {
   return (
     <html lang="en" suppressHydrationWarning>
       <body>
-        <ReduxProvider>
+        <AppApiProvider>
           <Toaster />
           {children}
-        </ReduxProvider>
+        </AppApiProvider>
       </body>
     </html>
   );

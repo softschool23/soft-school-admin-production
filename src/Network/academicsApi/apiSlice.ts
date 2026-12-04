@@ -1,9 +1,7 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 import Cookies from "js-cookie";
 import { tags } from "@/src/Network/tags";
-
-const ACCESS_TOKEN_KEY = "ss_access_token";
-const REFRESH_TOKEN_KEY = "ss_refresh_token";
+import { ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY } from "@/src/lib/stores/authStore";
 
 const baseQuery = fetchBaseQuery({
   baseUrl: process.env.NEXT_PUBLIC_ACADEMICS_API_URL,

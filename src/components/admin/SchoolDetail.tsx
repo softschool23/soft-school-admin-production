@@ -81,8 +81,15 @@ const SchoolDetail = ({ schoolId }: SchoolDetailProps) => {
     organisationIds: schoolId,
   });
   const pop = portfolio?.organisations.find((o) => o.organisationId === schoolId);
-  const students = pop?.students ?? { total: 0, active: 0, inactive: 0, male: 0, female: 0, unknownGender: 0 };
-  const staff = pop?.staff ?? { total: 0, active: 0, inactive: 0 };
+
+  const students = useMemo(
+    () => pop?.students ?? { total: 0, active: 0, inactive: 0, male: 0, female: 0, unknownGender: 0 },
+    [pop],
+  );
+  const staff = useMemo(
+    () => pop?.staff ?? { total: 0, active: 0, inactive: 0 },
+    [pop],
+  );
 
   const [patchOrg] = usePatchOrganisationMutation();
   const [deleteOrg] = useDeleteOrganisationMutation();
