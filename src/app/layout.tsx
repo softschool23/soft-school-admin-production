@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Toaster } from "sonner";
-import QueryProvider from "@/src/components/providers/QueryProvider";
+import AppApiProvider from "@/src/components/providers/ApiProvider";
 
 import "./globals.css";
 
@@ -16,10 +16,10 @@ const RootLayout = ({ children }: LayoutProps<"/">) => {
   return (
     <html lang="en" suppressHydrationWarning>
       <body>
-        <QueryProvider>
+        <AppApiProvider>
           <Toaster />
           {children}
-        </QueryProvider>
+        </AppApiProvider>
       </body>
     </html>
   );

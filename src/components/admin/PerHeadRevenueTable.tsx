@@ -1,16 +1,14 @@
 import { Landmark, Percent, Wallet } from "lucide-react";
 import {
-  formatCurrency,
-  formatPercent,
   getPerHeadMetrics,
   PerHeadBilling,
   StudentFeeTransaction,
 } from "@/src/lib/data/admin";
+import { formatCurrency, formatPercent, cn } from "@/src/lib/utils";
 import dayjs from "@/src/lib/dayjs";
-import { cn } from "@/src/lib/utils";
 
 interface PerHeadRevenueTableProps {
-  billing: PerHeadBilling;
+  billing: PerHeadBilling | null;
   transactions: StudentFeeTransaction[];
 }
 
@@ -25,6 +23,23 @@ const headings = [
 ];
 
 const PerHeadRevenueTable = ({ billing, transactions }: PerHeadRevenueTableProps) => {
+  if (!billing) {
+    return (
+      <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
+        <div className="border-b p-5 sm:p-6">
+          <h2 className="text-lg font-bold text-foreground">Per-head collection</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            School-fee transactions by active students, with SoftSchool and school revenue split
+          </p>
+        </div>
+        <div className="px-5 py-10 text-center text-sm text-muted-foreground">
+          Per-head billing data is not yet available. This section will be populated once the
+          academic invoice API integration is complete.
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
       <div className="flex flex-col gap-4 border-b p-5 sm:p-6">

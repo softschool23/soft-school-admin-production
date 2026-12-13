@@ -1,11 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { BarChart3, Building2, HelpCircle, LogOut, UserPlus, X } from "lucide-react";
+import { toast } from "sonner";
 import Logo from "@/src/components/shared/Logo";
 import Button from "@/src/components/forms/button";
 import { cn } from "@/src/lib/utils";
+import { Routes } from "@/src/lib/routes";
+import { useLogoutMutation } from "@/src/Network/platformApi/auth";
+import { useAuthStore } from "@/src/lib/stores/authStore";
 
 interface SidebarProps {
   isOpen: boolean;
@@ -13,13 +17,29 @@ interface SidebarProps {
 }
 
 const navigation = [
-  { label: "Overview", href: "/dashboard", icon: BarChart3 },
-  { label: "Schools", href: "/schools", icon: Building2 },
-  { label: "Invite users", href: "/users", icon: UserPlus },
+  { label: "Overview", href: Routes.DASHBOARD, icon: BarChart3 },
+  { label: "Schools", href: Routes.SCHOOLS, icon: Building2 },
+  { label: "Invite users", href: Routes.USERS, icon: UserPlus },
 ];
 
 const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
   const pathname = usePathname();
+  const router = useRouter();
+  const clearAuth = useAuthStore((s) => s.clearAuth);
+  const [logoutMutation] = useLogoutMutation();
+
+  const handleSignOut = () => {
+    logoutMutation()
+      .unwrap()
+      .catch(() => {
+        // If logout call fails (expired token), proceed with local cleanup anyway
+      })
+      .finally(() => {
+        clearAuth();
+        toast.success("Signed out successfully");
+        router.push(Routes.LOGIN);
+      });
+  };
 
   return (
     <>
@@ -48,7 +68,9 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
           <p className="mt-2 text-xs leading-5 text-slate-400">Contact the product team for help with client operations.</p>
         </div>
         <div className="border-t border-white/10 p-4">
-          <Link href="/login" className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-slate-300 transition-colors hover:bg-white/7 hover:text-white"><LogOut className="h-5 w-5" />Sign out</Link>
+          <button type="button" onClick={handleSignOut} className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-slate-300 transition-colors hover:bg-white/7 hover:text-white">
+            <LogOut className="h-5 w-5" />Sign out
+          </button>
         </div>
       </aside>
     </>
