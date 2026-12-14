@@ -11,6 +11,7 @@ import ConfirmModal from "@/src/components/ui/ConfirmModal";
 import DeleteSchoolModal from "@/src/components/ui/DeleteSchoolModal";
 import { Skeleton } from "@/src/components/ui/Skeleton";
 import StatusBadge from "@/src/components/ui/StatusBadge";
+import OrgAvatar from "@/src/components/ui/OrgAvatar";
 import { toastError } from "@/src/lib/api/errors";
 import { OrgType, ORG_TYPE_LABEL } from "@/src/lib/api/types";
 import type { ApiOrgType, ApiPaymentStatus, OrgItem } from "@/src/lib/api/types";
@@ -174,11 +175,11 @@ const SchoolsList = () => {
                   const isActive = school.isActive;
                   return (
                     <tr key={school._id} className="transition-colors hover:bg-muted/40">
-                      <td className="px-5 py-4">
+                      <td className="px-5 py-4 max-w-[260px]">
                         <div className="flex items-center gap-3">
-                          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-50 text-xs font-bold text-primary-700 dark:bg-primary-950/50 dark:text-primary-200">{school.shortName}</span>
-                          <div>
-                            <p className="text-sm font-bold text-foreground">{school.name}</p>
+                          <OrgAvatar shortName={school.shortName} size="sm" />
+                          <div className="min-w-0">
+                            <p className="text-sm font-bold text-foreground line-clamp-2 leading-snug">{school.name}</p>
                             <p className="mt-1 text-xs text-muted-foreground">{locationLabel(school)}</p>
                           </div>
                         </div>
@@ -223,9 +224,9 @@ const SchoolsList = () => {
               <div key={school._id} className="rounded-2xl border bg-card p-5 shadow-sm">
                 <Link href={Routes.schoolDetail(school._id)}>
                   <div className="flex items-start gap-3">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-sm font-bold text-primary-700 dark:bg-primary-950/50 dark:text-primary-200">{school.shortName}</span>
+                    <OrgAvatar shortName={school.shortName} size="md" />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-bold text-foreground">{school.name}</p>
+                      <p className="line-clamp-2 font-bold leading-snug text-foreground">{school.name}</p>
                       <p className="mt-1 text-xs text-muted-foreground">{locationLabel(school)}</p>
                     </div>
                     <ArrowRight className="h-4 w-4 text-muted-foreground" />

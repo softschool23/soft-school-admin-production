@@ -155,7 +155,7 @@ const s = StyleSheet.create({
     alignSelf: "flex-start",
   },
   paidBadgeText: { fontSize: 8.5, fontFamily: "Helvetica-Bold", color: GREEN },
-  totalValue: { fontSize: 26, fontFamily: "Helvetica-Bold", color: GREEN },
+  totalValue: { fontSize: 18, fontFamily: "Helvetica-Bold", color: GREEN },
 
   // ── Payment processing ──
   paySection: { marginBottom: 14 },
@@ -185,9 +185,9 @@ const s = StyleSheet.create({
   // ── Footer ──
   footer: { position: "absolute", bottom: 20, left: 52, right: 52 },
   footerLine: { borderBottomWidth: 1, borderBottomColor: BORDER_CLR, marginBottom: 7 },
-  footerRow: { flexDirection: "row", justifyContent: "space-between" },
-  footerText: { fontSize: 7.5, color: "#999999", lineHeight: 1.5 },
-  footerRight: { fontSize: 7.5, color: "#999999", textAlign: "right" },
+  footerRow: { flexDirection: "row", justifyContent: "space-between", gap: 20 },
+  footerText: { fontSize: 7.5, color: "#999999", lineHeight: 1.5, flex: 1 },
+  footerRight: { fontSize: 7.5, color: "#999999", textAlign: "right", width: 180 },
   footerBold: { fontFamily: "Helvetica-Bold", color: "#555555" },
 });
 

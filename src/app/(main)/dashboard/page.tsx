@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight, Building2, GraduationCap, School, UsersRound } from "lucide-react";
 import StatCard from "@/src/components/admin/StatCard";
 import StatusBadge from "@/src/components/ui/StatusBadge";
+import OrgAvatar from "@/src/components/ui/OrgAvatar";
 import { Skeleton } from "@/src/components/ui/Skeleton";
 import { useGetOrganisationsOverviewQuery } from "@/src/Network/platformApi/organisations";
 import { useGetPortfolioQuery } from "@/src/Network/academicsApi/portfolio";
@@ -208,9 +209,7 @@ const DashboardPage = () => {
                 href={Routes.schoolDetail(school._id)}
                 className="flex flex-col gap-4 px-5 py-4 transition-colors hover:bg-muted/60 sm:flex-row sm:items-center sm:px-6"
               >
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-sm font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                  {school.shortName}
-                </span>
+                <OrgAvatar shortName={school.shortName} size="md" className="bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-bold text-foreground">{school.name}</span>
                   <span className="mt-1 block text-xs text-muted-foreground">

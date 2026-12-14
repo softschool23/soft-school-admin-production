@@ -106,7 +106,7 @@ const s = StyleSheet.create({
     marginBottom: 6,
   },
   amountWords: { fontSize: 9, color: "#cce3ff", fontStyle: "italic" },
-  amountValue: { fontSize: 30, fontFamily: "Helvetica-Bold", color: WHITE },
+  amountValue: { fontSize: 18, fontFamily: "Helvetica-Bold", color: WHITE },
 
   // ── Description box ──
   sectionBox: {

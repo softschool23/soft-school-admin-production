@@ -23,6 +23,7 @@ import PerHeadRevenueTable from "@/src/components/admin/PerHeadRevenueTable";
 import InvoicePDF from "@/src/components/pdf/InvoicePDF";
 import ReceiptPDF from "@/src/components/pdf/ReceiptPDF";
 import DynamicPDFDownloadButton from "@/src/components/pdf/DynamicPDFDownloadButton";
+import OrgAvatar from "@/src/components/ui/OrgAvatar";
 import { toastError } from "@/src/lib/api/errors";
 import { OrgType, ORG_TYPE_LABEL } from "@/src/lib/api/types";
 import type { PaymentWindow } from "@/src/lib/api/types";
@@ -249,10 +250,10 @@ const SchoolDetail = ({ schoolId }: SchoolDetailProps) => {
       <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-7">
         <div className="flex flex-col gap-6 xl:flex-row xl:items-start xl:justify-between">
           <div className="flex items-start gap-4">
-            <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-primary-50 text-lg font-bold text-primary-700 dark:bg-primary-950/50 dark:text-primary-200">{school.shortName}</span>
+            <OrgAvatar shortName={school.shortName} size="lg" />
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">{school.name}</h1>
+                <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl line-clamp-2 leading-snug">{school.name}</h1>
                 <StatusBadge status={isActive ? "active" : "inactive"} />
               </div>
               <p className="mt-2 text-sm text-muted-foreground">{orgTypeLabel} client since {dayjs(school.createdAt).format("MMMM YYYY")}</p>
