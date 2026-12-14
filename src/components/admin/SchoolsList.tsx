@@ -24,7 +24,7 @@ import dayjs from "@/src/lib/dayjs";
 
 // ─── Static render data ───────────────────────────────────────────────────────
 
-const TABLE_HEADINGS = ["School", "Category", "School status", "Payment", "Next due", ""] as const;
+const TABLE_HEADINGS = ["School", "Category", "School status", "Payment window", "Payment", "Next due", ""] as const;
 
 const typeOptions = [
   { value: "all", label: "All school types" },
@@ -161,7 +161,7 @@ const SchoolsList = () => {
       {!isLoading && !isError && schools.length > 0 && (
         <div className="hidden overflow-hidden rounded-2xl border bg-card shadow-sm md:block">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px]">
+            <table className="w-full min-w-[1050px]">
               <thead className="border-b bg-muted/60">
                 <tr>
                   {TABLE_HEADINGS.map((h) => (
@@ -185,6 +185,9 @@ const SchoolsList = () => {
                       </td>
                       <td className="px-5 py-4 text-sm font-medium text-foreground">{ORG_TYPE_LABEL[school.orgType]}</td>
                       <td className="px-5 py-4"><StatusBadge status={isActive ? "active" : "inactive"} /></td>
+                      <td className="px-5 py-4 text-sm text-foreground">
+                        {school.paymentWindow?.period ?? <span className="text-muted-foreground">—</span>}
+                      </td>
                       <td className="px-5 py-4"><StatusBadge status={school.paymentStatus} /></td>
                       <td className="px-5 py-4 text-sm text-muted-foreground">
                         {school.paymentWindow?.dueAt ? dayjs(school.paymentWindow.dueAt).format("MMM D, YYYY") : "—"}
@@ -231,6 +234,9 @@ const SchoolsList = () => {
                 <div className="mt-4 grid grid-cols-2 gap-3 border-t pt-4">
                   <div><p className="text-xs text-muted-foreground">School status</p><div className="mt-2"><StatusBadge status={isActive ? "active" : "inactive"} /></div></div>
                   <div><p className="text-xs text-muted-foreground">Payment</p><div className="mt-2"><StatusBadge status={school.paymentStatus} /></div></div>
+                  {school.paymentWindow?.period && (
+                    <div className="col-span-2"><p className="text-xs text-muted-foreground">Payment window</p><p className="mt-1 text-sm font-medium text-foreground">{school.paymentWindow.period}</p></div>
+                  )}
                 </div>
                 <div className="mt-3 flex items-center gap-4 border-t pt-3">
                   <Button type="button" variant="ghost" size="sm" onClick={() => setPendingToggle({ school, nextActive: !isActive })} className={`min-h-0 gap-1.5 px-0 py-1 text-xs font-bold hover:bg-transparent ${isActive ? "text-red-600 hover:text-red-700" : "text-emerald-600 hover:text-emerald-700"}`}>

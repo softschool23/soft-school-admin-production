@@ -6,7 +6,7 @@ import Link from "next/link";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   ArrowLeft, CalendarDays, Check, GraduationCap, LogIn, Mail, MapPin,
-  Phone, Plus, Power, School as SchoolIcon, Trash2, Users, UsersRound, X,
+  Pencil, Phone, Plus, Power, School as SchoolIcon, Trash2, Users, UsersRound, X,
 } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -20,6 +20,9 @@ import Modal from "@/src/components/ui/Modal";
 import { Skeleton } from "@/src/components/ui/Skeleton";
 import StatusBadge from "@/src/components/ui/StatusBadge";
 import PerHeadRevenueTable from "@/src/components/admin/PerHeadRevenueTable";
+import InvoicePDF from "@/src/components/pdf/InvoicePDF";
+import ReceiptPDF from "@/src/components/pdf/ReceiptPDF";
+import DynamicPDFDownloadButton from "@/src/components/pdf/DynamicPDFDownloadButton";
 import { toastError } from "@/src/lib/api/errors";
 import { OrgType, ORG_TYPE_LABEL } from "@/src/lib/api/types";
 import type { PaymentWindow } from "@/src/lib/api/types";
@@ -35,12 +38,13 @@ import {
   useGetPaymentWindowsQuery,
   useCreatePaymentWindowMutation,
   usePatchPaymentWindowStatusMutation,
+  usePatchPaymentWindowMutation,
 } from "@/src/Network/platformApi/paymentWindows";
 import { useGetPortfolioQuery } from "@/src/Network/academicsApi/portfolio";
 
 // ─── Static render data ───────────────────────────────────────────────────────
 
-const PAYMENT_TABLE_HEADINGS = ["Payment window", "Due date", "Amount", "Status", "Action"] as const;
+const PAYMENT_TABLE_HEADINGS = ["Payment window", "Due date", "Amount", "Status", "Settlement", "Document", ""] as const;
 
 // ─── Form schema ──────────────────────────────────────────────────────────────
 
@@ -95,8 +99,10 @@ const SchoolDetail = ({ schoolId }: SchoolDetailProps) => {
   const [deleteOrg] = useDeleteOrganisationMutation();
   const [createWindow] = useCreatePaymentWindowMutation();
   const [patchWindowStatus] = usePatchPaymentWindowStatusMutation();
+  const [patchWindow] = usePatchPaymentWindowMutation();
 
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+  const [editingWindow, setEditingWindow] = useState<PaymentWindow | null>(null);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isImpersonateOpen, setIsImpersonateOpen] = useState(false);
@@ -170,7 +176,40 @@ const SchoolDetail = ({ schoolId }: SchoolDetailProps) => {
       .catch((err) => toastError(err, { fallback: "Failed to update payment status" }));
   };
 
+  const openEdit = (w: PaymentWindow) => {
+    setEditingWindow(w);
+    reset({
+      period: w.period,
+      startDate: w.startsAt.slice(0, 10),
+      dueDate: w.dueAt.slice(0, 10),
+      amount: w.amount,
+      status: w.status,
+    });
+  };
+
+  const closePaymentModal = () => {
+    setIsPaymentModalOpen(false);
+    setEditingWindow(null);
+    reset({ period: "", startDate: "", dueDate: "", amount: 0, status: "unpaid" });
+  };
+
   const onSubmitPayment = (data: PaymentFormData) => {
+    if (editingWindow) {
+      // Edit mode — patch the existing window
+      patchWindow({
+        orgId: school._id,
+        windowId: editingWindow._id,
+        body: { period: data.period, startsAt: data.startDate, dueAt: data.dueDate, amount: data.amount },
+      })
+        .unwrap()
+        .then(() => {
+          toast.success("Payment window updated");
+          closePaymentModal();
+        })
+        .catch((err) => toastError(err, { fallback: "Failed to update payment window" }));
+      return;
+    }
+    // Create mode
     createWindow({
       orgId: school._id,
       body: { period: data.period, startsAt: data.startDate, dueAt: data.dueDate, amount: data.amount, status: data.status },
@@ -178,8 +217,7 @@ const SchoolDetail = ({ schoolId }: SchoolDetailProps) => {
       .unwrap()
       .then(() => {
         toast.success("New payment window created");
-        setIsPaymentModalOpen(false);
-        reset({ period: "", startDate: "", dueDate: "", amount: 0, status: "unpaid" });
+        closePaymentModal();
       })
       .catch((err) => toastError(err, {
         fallback: "Failed to create payment window",
@@ -222,17 +260,42 @@ const SchoolDetail = ({ schoolId }: SchoolDetailProps) => {
           </div>
           <div className="flex flex-col items-start gap-2 rounded-xl bg-muted px-4 py-3 xl:items-end">
             <p className="text-xs font-medium text-muted-foreground">Current payment status</p>
-            <div className="flex items-center gap-3">
-              <StatusBadge status={school.paymentStatus} />
-              {school.paymentWindow?.dueAt && (
-                <span className="text-xs text-muted-foreground">Due {dayjs(school.paymentWindow.dueAt).format("MMM D, YYYY")}</span>
-              )}
-            </div>
+            {(() => {
+              // Derive status from actual payment windows data rather than
+              // school.paymentStatus which can lag or return not_configured incorrectly
+              const latestWindow = windowsData?.currentWindow ?? windows[0] ?? null;
+              if (!latestWindow) {
+                return <span className="rounded-full bg-slate-500/20 px-3 py-1 text-xs font-bold text-slate-300">Not configured</span>;
+              }
+              if (latestWindow.status === "paid") {
+                return (
+                  <>
+                    <span className="rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-bold text-emerald-400">Paid</span>
+                    {latestWindow.paidAt && (
+                      <span className="text-xs text-muted-foreground">Paid {dayjs(latestWindow.paidAt).format("MMM D, YYYY")}</span>
+                    )}
+                  </>
+                );
+              }
+              const now = dayjs();
+              const due = dayjs(latestWindow.dueAt);
+              const diffDays = due.diff(now, "day");
+              let label = "Unpaid";
+              let color = "bg-amber-500/20 text-amber-400";
+              if (due.isBefore(now)) { label = "Overdue"; color = "bg-red-500/20 text-red-400"; }
+              else if (diffDays <= 7) { label = "Due soon"; color = "bg-amber-500/20 text-amber-400"; }
+              return (
+                <>
+                  <span className={`rounded-full px-3 py-1 text-xs font-bold ${color}`}>{label}</span>
+                  <span className="text-xs text-muted-foreground">Due {due.format("MMM D, YYYY")}</span>
+                </>
+              );
+            })()}
           </div>
         </div>
         <div className="mt-6 grid gap-3 border-t pt-5 text-sm text-muted-foreground md:grid-cols-3">
           <span className="flex items-center gap-2"><MapPin className="h-4 w-4 text-primary-600" />{locationLabel}</span>
-          <span className="flex items-center gap-2"><Mail className="h-4 w-4 text-primary-600" />{school.email}</span>
+          <a href={`mailto:${school.email}`} className="flex items-center gap-2 hover:text-primary-600 transition-colors"><Mail className="h-4 w-4 text-primary-600" />{school.email}</a>
           <span className="flex items-center gap-2"><Phone className="h-4 w-4 text-primary-600" />{school.phone}</span>
         </div>
       </section>
@@ -288,7 +351,7 @@ const SchoolDetail = ({ schoolId }: SchoolDetailProps) => {
               <h2 className="text-lg font-bold text-foreground">Payment history</h2>
               <p className="mt-1 text-sm text-muted-foreground">Manage payment windows and settlement status</p>
             </div>
-            <Button type="button" size="sm" onClick={() => setIsPaymentModalOpen(true)} className="gap-2">
+            <Button type="button" size="sm" onClick={() => { setEditingWindow(null); reset({ period: "", startDate: "", dueDate: "", amount: 0, status: "unpaid" }); setIsPaymentModalOpen(true); }} className="gap-2">
               <Plus className="h-4 w-4" />New payment flag
             </Button>
           </div>
@@ -298,7 +361,7 @@ const SchoolDetail = ({ schoolId }: SchoolDetailProps) => {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[720px]">
+              <table className="w-full min-w-[900px]">
                 <thead className="border-b bg-muted/60">
                   <tr>
                     {PAYMENT_TABLE_HEADINGS.map((h) => (
@@ -308,9 +371,8 @@ const SchoolDetail = ({ schoolId }: SchoolDetailProps) => {
                 </thead>
                 <tbody className="divide-y">
                   {windows.length === 0 ? (
-                    <tr><td colSpan={5} className="px-5 py-10 text-center text-sm text-muted-foreground">No payment windows yet. Create the first one above.</td></tr>
-                  ) : (
-                    windows.map((w) => (
+                    <tr><td colSpan={7} className="px-5 py-10 text-center text-sm text-muted-foreground">No payment windows yet. Create the first one above.</td></tr>
+                  ) : windows.map((w) => (
                       <tr key={w._id}>
                         <td className="px-5 py-4">
                           <p className="text-sm font-bold text-foreground">{w.period}</p>
@@ -330,9 +392,57 @@ const SchoolDetail = ({ schoolId }: SchoolDetailProps) => {
                             </Button>
                           )}
                         </td>
+                        <td className="px-5 py-4">
+                          {w.status === "paid" && w.paidAt ? (
+                            <DynamicPDFDownloadButton
+                              document={
+                                <ReceiptPDF
+                                  schoolName={school.name}
+                                  schoolLocation={[school.state, school.country].filter(Boolean).join(", ") || "Nigeria"}
+                                  period={w.period}
+                                  amount={w.amount}
+                                  paidAt={w.paidAt}
+                                  receiptNumber={`REC-${dayjs(w.paidAt).format("YYYY")}-${w._id.slice(-4).toUpperCase()}`}
+                                  invoiceRef={`SS-INV-${w._id.slice(0, 8).toUpperCase()}`}
+                                />
+                              }
+                              fileName={`Official Payment Receipt - ${school.name}.pdf`}
+                              label="Receipt"
+                              className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 hover:text-emerald-700"
+                            />
+                          ) : (
+                            <DynamicPDFDownloadButton
+                              document={
+                                <InvoicePDF
+                                  schoolName={school.name}
+                                  schoolLocation={[school.state, school.country].filter(Boolean).join(", ") || "Nigeria"}
+                                  period={w.period}
+                                  amount={w.amount}
+                                  dueAt={w.dueAt}
+                                  createdAt={w.createdAt}
+                                />
+                              }
+                              fileName={`SoftSchool Invoice - ${school.name}.pdf`}
+                              label="Invoice"
+                              className="inline-flex items-center gap-1.5 text-xs font-bold text-primary-600 hover:text-primary-700"
+                            />
+                          )}
+                        </td>
+                        {/* Edit */}
+                        <td className="px-3 py-4">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => openEdit(w)}
+                            className="min-h-0 p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                            aria-label="Edit payment window"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </Button>
+                        </td>
                       </tr>
-                    ))
-                  )}
+                    ))}
                 </tbody>
               </table>
             </div>
@@ -347,7 +457,7 @@ const SchoolDetail = ({ schoolId }: SchoolDetailProps) => {
       <ConfirmModal isOpen={isConfirmOpen} onClose={() => setIsConfirmOpen(false)} onConfirm={handleToggleStatus} title={isActive ? "Deactivate school" : "Activate school"} description={isActive ? `This will mark ${school.name} as inactive in the portfolio.` : `This will mark ${school.name} as active in the portfolio.`} confirmText={isActive ? "Deactivate" : "Activate"} variant={isActive ? "danger" : "success"} />
       <DeleteSchoolModal isOpen={isDeleteOpen} onClose={() => setIsDeleteOpen(false)} onConfirm={handleDelete} schoolName={school.name} />
 
-      <Modal isOpen={isPaymentModalOpen} onClose={() => setIsPaymentModalOpen(false)} title="Set a payment flag" description="Create a payment window and expected amount for this school." size="lg">
+      <Modal isOpen={isPaymentModalOpen || Boolean(editingWindow)} onClose={closePaymentModal} title={editingWindow ? "Edit payment window" : "Set a payment flag"} description={editingWindow ? "Update the payment window details." : "Create a payment window and expected amount for this school."} size="lg">
         <form onSubmit={handleSubmit(onSubmitPayment)} className="space-y-5" noValidate>
           <Input label="Payment period" placeholder="e.g. 2026 Q4 service" error={errors.period?.message} {...register("period")} />
           <div className="grid gap-4 sm:grid-cols-2">
@@ -356,13 +466,18 @@ const SchoolDetail = ({ schoolId }: SchoolDetailProps) => {
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <Input label="Amount (NGN)" type="number" min="1" placeholder="0" error={errors.amount?.message} {...register("amount", { valueAsNumber: true })} />
-            <Controller name="status" control={control} render={({ field }) => (
-              <Select label="Initial status" options={paymentStatusOptions} value={paymentStatusOptions.find((o) => o.value === field.value)} onChange={(o) => field.onChange(o?.value)} error={errors.status?.message} />
-            )} />
+            {!editingWindow && (
+              <Controller name="status" control={control} render={({ field }) => (
+                <Select label="Initial status" options={paymentStatusOptions} value={paymentStatusOptions.find((o) => o.value === field.value)} onChange={(o) => field.onChange(o?.value)} error={errors.status?.message} />
+              )} />
+            )}
           </div>
           <div className="flex flex-col-reverse gap-3 border-t pt-5 sm:flex-row sm:justify-end">
-            <Button type="button" variant="outline" onClick={() => setIsPaymentModalOpen(false)}>Cancel</Button>
-            <Button type="submit" loading={isFormSubmitting} className="gap-2"><CalendarDays className="h-4 w-4" />Create payment window</Button>
+            <Button type="button" variant="outline" onClick={closePaymentModal}>Cancel</Button>
+            <Button type="submit" loading={isFormSubmitting} className="gap-2">
+              <CalendarDays className="h-4 w-4" />
+              {editingWindow ? "Save changes" : "Create payment window"}
+            </Button>
           </div>
         </form>
       </Modal>
