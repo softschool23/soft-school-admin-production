@@ -17,6 +17,9 @@ export const tags = {
   // Plans
   PLAN: "Plan",
 
+  // Session control (academics)
+  SESSION_CONTROL: "SessionControl",
+
   // Auth / profile
   ME: "Me",
 } as const;

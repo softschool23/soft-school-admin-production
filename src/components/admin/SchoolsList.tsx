@@ -11,6 +11,7 @@ import ConfirmModal from "@/src/components/ui/ConfirmModal";
 import DeleteSchoolModal from "@/src/components/ui/DeleteSchoolModal";
 import { Skeleton } from "@/src/components/ui/Skeleton";
 import StatusBadge from "@/src/components/ui/StatusBadge";
+import OrgAvatar from "@/src/components/ui/OrgAvatar";
 import { toastError } from "@/src/lib/api/errors";
 import { OrgType, ORG_TYPE_LABEL } from "@/src/lib/api/types";
 import type { ApiOrgType, ApiPaymentStatus, OrgItem } from "@/src/lib/api/types";
@@ -24,7 +25,7 @@ import dayjs from "@/src/lib/dayjs";
 
 // ─── Static render data ───────────────────────────────────────────────────────
 
-const TABLE_HEADINGS = ["School", "Category", "School status", "Payment", "Next due", ""] as const;
+const TABLE_HEADINGS = ["School", "Category", "School status", "Payment window", "Payment", "Next due", ""] as const;
 
 const typeOptions = [
   { value: "all", label: "All school types" },
@@ -161,7 +162,7 @@ const SchoolsList = () => {
       {!isLoading && !isError && schools.length > 0 && (
         <div className="hidden overflow-hidden rounded-2xl border bg-card shadow-sm md:block">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px]">
+            <table className="w-full min-w-[1050px]">
               <thead className="border-b bg-muted/60">
                 <tr>
                   {TABLE_HEADINGS.map((h) => (
@@ -174,17 +175,20 @@ const SchoolsList = () => {
                   const isActive = school.isActive;
                   return (
                     <tr key={school._id} className="transition-colors hover:bg-muted/40">
-                      <td className="px-5 py-4">
+                      <td className="px-5 py-4 max-w-[260px]">
                         <div className="flex items-center gap-3">
-                          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-50 text-xs font-bold text-primary-700 dark:bg-primary-950/50 dark:text-primary-200">{school.shortName}</span>
-                          <div>
-                            <p className="text-sm font-bold text-foreground">{school.name}</p>
+                          <OrgAvatar shortName={school.shortName} size="sm" />
+                          <div className="min-w-0">
+                            <p className="text-sm font-bold text-foreground line-clamp-2 leading-snug">{school.name}</p>
                             <p className="mt-1 text-xs text-muted-foreground">{locationLabel(school)}</p>
                           </div>
                         </div>
                       </td>
                       <td className="px-5 py-4 text-sm font-medium text-foreground">{ORG_TYPE_LABEL[school.orgType]}</td>
                       <td className="px-5 py-4"><StatusBadge status={isActive ? "active" : "inactive"} /></td>
+                      <td className="px-5 py-4 text-sm text-foreground">
+                        {school.paymentWindow?.period ?? <span className="text-muted-foreground">—</span>}
+                      </td>
                       <td className="px-5 py-4"><StatusBadge status={school.paymentStatus} /></td>
                       <td className="px-5 py-4 text-sm text-muted-foreground">
                         {school.paymentWindow?.dueAt ? dayjs(school.paymentWindow.dueAt).format("MMM D, YYYY") : "—"}
@@ -220,9 +224,9 @@ const SchoolsList = () => {
               <div key={school._id} className="rounded-2xl border bg-card p-5 shadow-sm">
                 <Link href={Routes.schoolDetail(school._id)}>
                   <div className="flex items-start gap-3">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-sm font-bold text-primary-700 dark:bg-primary-950/50 dark:text-primary-200">{school.shortName}</span>
+                    <OrgAvatar shortName={school.shortName} size="md" />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-bold text-foreground">{school.name}</p>
+                      <p className="line-clamp-2 font-bold leading-snug text-foreground">{school.name}</p>
                       <p className="mt-1 text-xs text-muted-foreground">{locationLabel(school)}</p>
                     </div>
                     <ArrowRight className="h-4 w-4 text-muted-foreground" />
@@ -231,6 +235,9 @@ const SchoolsList = () => {
                 <div className="mt-4 grid grid-cols-2 gap-3 border-t pt-4">
                   <div><p className="text-xs text-muted-foreground">School status</p><div className="mt-2"><StatusBadge status={isActive ? "active" : "inactive"} /></div></div>
                   <div><p className="text-xs text-muted-foreground">Payment</p><div className="mt-2"><StatusBadge status={school.paymentStatus} /></div></div>
+                  {school.paymentWindow?.period && (
+                    <div className="col-span-2"><p className="text-xs text-muted-foreground">Payment window</p><p className="mt-1 text-sm font-medium text-foreground">{school.paymentWindow.period}</p></div>
+                  )}
                 </div>
                 <div className="mt-3 flex items-center gap-4 border-t pt-3">
                   <Button type="button" variant="ghost" size="sm" onClick={() => setPendingToggle({ school, nextActive: !isActive })} className={`min-h-0 gap-1.5 px-0 py-1 text-xs font-bold hover:bg-transparent ${isActive ? "text-red-600 hover:text-red-700" : "text-emerald-600 hover:text-emerald-700"}`}>

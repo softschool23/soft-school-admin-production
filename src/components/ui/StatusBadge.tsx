@@ -28,7 +28,7 @@ const StatusBadge = ({ status }: StatusBadgeProps) => {
         success && "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300",
         danger && "bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-300",
         warning && "bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300",
-        muted && "bg-muted text-muted-foreground",
+        muted && "bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300",
       )}
     >
       <span className="h-1.5 w-1.5 rounded-full bg-current" />

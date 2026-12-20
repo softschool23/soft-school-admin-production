@@ -197,3 +197,25 @@ export interface Plan {
   createdAt: string;
   updatedAt: string;
 }
+
+// ─── Academic session & term ──────────────────────────────────────────────────
+
+export interface AcademicSession {
+  _id: string;
+  name: string;
+  organisationId: string;
+}
+
+export interface AcademicTerm {
+  _id: string;
+  name: string;
+  organisationId: string;
+}
+
+export interface SessionControlCurrent {
+  organisationId: string;
+  currentSessionId: string;
+  currentTermId: string;
+  currentSession?: AcademicSession;
+  currentTerm?: AcademicTerm;
+}
