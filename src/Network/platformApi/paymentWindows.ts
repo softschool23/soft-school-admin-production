@@ -54,6 +54,23 @@ const paymentWindows = platformApi.injectEndpoints({
         { type: tags.ORGANISATION_OVERVIEW, id: "OVERVIEW" },
       ],
     }),
+
+    patchPaymentWindow: builder.mutation<
+      PaymentWindow,
+      { orgId: string; windowId: string; body: Partial<CreatePaymentWindowPayload> }
+    >({
+      query: ({ orgId, windowId, body }) => ({
+        url: `/organisations/${orgId}/payment-windows/${windowId}`,
+        method: "PATCH",
+        body,
+      }),
+      invalidatesTags: (result, error, { orgId }) => [
+        { type: tags.PAYMENT_WINDOW, id: orgId },
+        { type: tags.ORGANISATION, id: orgId },
+        { type: tags.ORGANISATION, id: "LIST" },
+        { type: tags.ORGANISATION_OVERVIEW, id: "OVERVIEW" },
+      ],
+    }),
   }),
 });
 
@@ -61,4 +78,5 @@ export const {
   useGetPaymentWindowsQuery,
   useCreatePaymentWindowMutation,
   usePatchPaymentWindowStatusMutation,
+  usePatchPaymentWindowMutation,
 } = paymentWindows;
